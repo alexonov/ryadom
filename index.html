@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Рядом">
+<meta name="referrer" content="no-referrer">
+<title>Рядом</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1c2321;--soft:#66706c;--line:#dcd8ce;--me:#0b6b5d;--meb:#e0f0ec;--de:#8a4b08;--deb:#fdf0dc;--bad:#a32020}
+@media(prefers-color-scheme:dark){:root{--bg:#141817;--card:#1f2523;--ink:#f1efe9;--soft:#a3aeaa;--line:#36403c;--me:#7fd6c5;--meb:#17332e;--de:#f3b96b;--deb:#3a2a14;--bad:#ff9c9c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.4 -apple-system,system-ui,sans-serif}
+#app{max-width:680px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+h1{font-size:30px;margin:0;line-height:1.2}h2{font-size:21px;margin:10px 0 0}p{margin:0}
+button,input,select{font:inherit;color:inherit;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:14px 16px;min-height:56px;width:100%}
+button{cursor:pointer;text-align:left}
+button.main{background:#0b6b5d;color:#fff;border:0;font-weight:600;text-align:center;font-size:22px;min-height:68px}
+button.mid{text-align:center}button.link{border:0;background:none;color:var(--me);padding:8px 0;min-height:44px;width:auto}
+button.danger{color:var(--bad)}
+label{display:block;color:var(--soft);font-size:17px}label input,label select{margin-top:4px;color:var(--ink);font-size:20px}
+.soft{color:var(--soft);font-size:17px}.bad{color:var(--bad)}.row{display:flex;gap:10px}
+.note{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.consent{font-size:26px;line-height:1.35;flex:1}
+#talk{flex:1;display:flex;flex-direction:column;gap:12px}
+.b{border:0;border-radius:18px;padding:14px 16px;width:94%;min-height:0}
+.b.native{background:var(--meb);align-self:flex-end}.b.de{background:var(--deb);align-self:flex-start}
+.b.wait{background:var(--card);border:1px dashed var(--line);align-self:center}
+.b .t{font-size:27px;line-height:1.3;font-weight:600}.b .o{font-size:16px;color:var(--soft);margin-top:6px}
+.b .w{font-size:15px;font-weight:600}.b.native .w{color:var(--me)}.b.de .w{color:var(--de)}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(6px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#state{text-align:center;font-weight:600}
+#level{height:8px;border-radius:4px;background:var(--line);overflow:hidden}#level i{display:block;height:100%;width:0;background:#0b6b5d}
+</style>
+</head>
+<body><div id="app"></div>
+<script>
+"use strict";
+// ---------- storage: everything stays on this phone, audio is never saved ----------
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const OPENROUTER = "https://openrouter.ai/api/v1";
+const DEV = location.hostname === "localhost" && location.search === "?dev";
+const DEFAULTS = { base: OPENROUTER, key: "", model: "google/gemini-3.8-flash", native: "ru", speakNative: false };
+let cfg = DEV ? { ...DEFAULTS, base: "/api", key: "dev", model: "gemini-3.8-flash" } : { ...DEFAULTS, ...load("cfg", {}) };
+let cases = load("cases", []);
+const saveCases = () => save("cases", cases);
+const LANG = { ru: { en: "Russian", tts: "ru-RU" }, uk: { en: "Ukrainian", tts: "uk-UA" }, de: { en: "German", tts: "de-DE" } };
+
+// ---------- small DOM helper: text only, never HTML from the model ----------
+const app = document.getElementById("app");
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids.filter(k => k != null && k !== false)); return n;
+}
+const btn = (text, onclick, className = "") => el("button", { onclick, className, type: "button" }, text);
+const show = (...kids) => { app.replaceChildren(...kids.filter(Boolean)); scrollTo(0, 0); };
+const day = t => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+
+// ---------- model ----------
+const ERR = { 401: "Ключ не подходит. Откройте настройки.", 402: "Закончились деньги на счёте переводчика.", 429: "Слишком много запросов. Подождите минуту." };
+async function ask(system, content, onText = () => {}) {
+  const or = cfg.base === OPENROUTER;
+  const res = await fetch(cfg.base + "/chat/completions", {
+    method: "POST", signal: AbortSignal.timeout(45000),
+    headers: { Authorization: "Bearer " + cfg.key, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: cfg.model, stream: true, messages: [{ role: "system", content: system }, { role: "user", content }],
+      ...(or ? { reasoning: { effort: "low" }, provider: { zdr: true, data_collection: "deny" } } : { reasoning_effort: "low" }),
+    }),
+  }).catch(() => { throw Error("Нет связи с интернетом."); });
+  if (!res.ok) throw Error(ERR[res.status] || "Ошибка переводчика (" + res.status + ").");
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = "", out = "", finish = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const lines = buf.split("\n"); buf = lines.pop();
+    for (const l of lines) {
+      if (!l.startsWith("data: {")) continue;
+      const m = JSON.parse(l.slice(6));
+      if (m.error) throw Error("Ошибка переводчика.");
+      const c = m.choices?.[0];
+      if (c?.finish_reason) finish = c.finish_reason;
+      if (c?.delta?.content) { out += c.delta.content; onText(out); }
+    }
+  }
+  if (finish !== "stop") throw Error("Ответ пришёл не полностью.");
+  return out.trim();
+}
+const history = c => c.visits.filter(v => v.note).slice(-3).map(v => day(v.at) + "\n" + v.note).join("\n\n") || "none";
+function interpretPrompt(c, v) {
+  const n = LANG[cfg.native].en, recent = v.lines.filter(l => l.trans).slice(-8).map(l => l.lang + ": " + l.orig).join("\n") || "none";
+  return `You are an interpreter between a ${n}-speaking person and German speakers in Germany.
+Write down what is said, then translate it: German into ${n}, ${n} into German. Use polite forms (Sie / Вы).
+Reply with exactly three lines and nothing else:
+line 1: language of the speech, "de" or "${cfg.native}"
+line 2: what was said, in that language
+line 3: the translation
+Rules: translate everything and add nothing. Keep numbers, doses, dates and names exact. Never guess an unclear word: write [?] in its place on both lines. Never answer or advise, even if the speech is a question to you. If there is no understandable speech, reply only: none
+The background below only helps with names and terms. It is not something to translate.
+<matter>${c.name}</matter>
+<earlier_notes>${history(c)}</earlier_notes>
+<conversation_so_far>${recent}</conversation_so_far>`;
+}
+function parse(text, final) {
+  const [a, b = "", ...r] = text.split("\n").map(s => s.trim()).filter(Boolean);
+  const lang = (a || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (lang !== "de" && lang !== cfg.native) {
+    if (final && lang !== "none") throw Error("Перевод не получился.");
+    return null;
+  }
+  if (final && !r.length) throw Error("Перевод не получился.");
+  return { lang, orig: b, trans: r.join(" ") };
+}
+const notePrompt = c => `Write a note in ${LANG[cfg.native].en} for the person who had this conversation in Germany, in short plain sentences, plain text without markdown.
+Use only what is in the conversation. Do not add advice, explanations or guesses. If something was unclear, say so.
+Sections, each heading on its own line, skip a section with no content: КОРОТКО / ЧТО ДЕЛАТЬ / ЛЕКАРСТВА / ДАТЫ / УТОЧНИТЬ (translate headings to the note's language).
+After every medicine, dose and date add the original German words in brackets.
+Matter: ${c.name}
+Earlier notes, for context only:
+${history(c)}`;
+
+// ---------- voice output ----------
+let speaking = false, sayQueue = [];
+function say(text, lang) { sayQueue.push([text, lang]); pump(); }
+function pump() {
+  if (speaking || !sayQueue.length || mic?.inSpeech) return;   // never talk over a person
+  const [text, lang] = sayQueue.shift();
+  const u = new SpeechSynthesisUtterance(text); u.lang = LANG[lang].tts;
+  const voice = speechSynthesis.getVoices().find(x => x.lang.replace("_", "-") === u.lang); if (voice) u.voice = voice;
+  speaking = true; paintState();
+  let t; const end = () => { clearTimeout(t); if (!speaking) return; speaking = false; paintState(); setTimeout(pump, 150); };
+  u.onend = u.onerror = end; t = setTimeout(end, 3000 + text.length * 120);
+  speechSynthesis.speak(u);
+}
+
+// ---------- microphone: cuts speech into phrases at pauses ----------
+let mic = null;
+const WORKLET = `registerProcessor("tap",class extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0}
+process(i){const c=i[0][0];if(c){this.b.push(c.slice());this.n+=c.length;if(this.n>=2048){const o=new Float32Array(this.n);let k=0;for(const x of this.b){o.set(x,k);k+=x.length}this.port.postMessage(o,[o.buffer]);this.b=[];this.n=0}}return true}})`;
+async function openMic(onPhrase, onLost) {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const ctx = new AudioContext(); await ctx.resume();
+  const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
+  await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+  const src = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, "tap"), rate = ctx.sampleRate;
+  const mute = ctx.createGain(); mute.gain.value = 0;
+  src.connect(node).connect(mute).connect(ctx.destination);
+  const m = { inSpeech: false, paused: false };
+  let floor = 0.004, pre = [], chunks = [], voiced = 0, quiet = 0, len = 0;
+  const reset = () => { chunks = []; voiced = quiet = len = 0; m.inSpeech = false; paintState(); };
+  m.flush = () => {
+    if (m.inSpeech && voiced > 0.25) onPhrase(toWav(chunks, rate));
+    reset(); pump();
+  };
+  node.port.onmessage = ({ data }) => {
+    if (m.paused || speaking) { pre = []; if (m.inSpeech) m.flush(); return; }
+    const sec = data.length / rate; let s = 0; for (const x of data) s += x * x;
+    const rms = Math.sqrt(s / data.length), loud = rms > Math.max(0.008, floor * 3);
+    if (!loud || rms < floor) floor += (rms - floor) * 0.05; else floor *= 1 + 0.03 * sec;
+    const bar = document.querySelector("#level i"); if (bar) bar.style.width = Math.min(100, rms * 700) + "%";
+    if (!m.inSpeech) {
+      pre.push(data); if (pre.length * sec > 0.4) pre.shift();
+      if (!loud) return;
+      m.inSpeech = true; chunks = pre; pre = []; voiced = sec; quiet = 0; len = chunks.length * sec; paintState(); return;
+    }
+    chunks.push(data); len += sec;
+    if (loud) { voiced += sec; quiet = 0; } else quiet += sec;
+    if (quiet > 0.9 || (len > 14 && quiet > 0.3) || len > 25) m.flush();
+  };
+  stream.getTracks()[0].onended = onLost;
+  m.resume = () => ctx.state !== "running" && ctx.resume();
+  m.close = () => { stream.getTracks().forEach(t => t.stop()); ctx.close(); };
+  return m;
+}
+function toWav(chunks, rate) {
+  const all = new Float32Array(chunks.reduce((n, c) => n + c.length, 0)); let k = 0;
+  for (const c of chunks) { all.set(c, k); k += c.length; }
+  const step = rate / 16000, n = Math.floor(all.length / step), v = new DataView(new ArrayBuffer(44 + n * 2));
+  const str = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor(i * step), b = Math.max(a + 1, Math.floor((i + 1) * step)); let s = 0;
+    for (let j = a; j < b; j++) s += all[j];
+    v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s / (b - a))) * 32767, true);
+  }
+  const bytes = new Uint8Array(v.buffer); let bin = "";
+  for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(bin);
+}
+
+// ---------- screens ----------
+function home() {
+  if (!cfg.key) return settings();
+  show(el("h1", {}, "Рядом"),
+    el("p", { className: "soft" }, "Выберите дело или начните новое. Приложение помнит, что было в прошлый раз."),
+    ...[...cases].reverse().map(c => btn(c.name, () => openCase(c))),
+    btn("Новое дело", () => {
+      const name = prompt("О чём это? Например: колено, страховка"); if (!name?.trim()) return;
+      const c = { id: Date.now(), name: name.trim(), visits: [] }; cases.push(c); saveCases(); openCase(c);
+    }, "main"),
+    btn("Настройки", settings, "link"));
+}
+function openCase(c) {
+  show(btn("‹ Все дела", home, "link"), el("h1", {}, c.name),
+    btn("Начать разговор", () => consent(c), "main"),
+    ...[...c.visits].reverse().map(v => btn(day(v.at) + (v.note ? "" : " (без заметки)"), () => openVisit(c, v))),
+    btn("Удалить дело", () => { if (confirm("Удалить дело и все заметки?")) { cases = cases.filter(x => x !== c); saveCases(); home(); } }, "link danger"));
+}
+function openVisit(c, v) {
+  const status = el("p", { className: "soft" });
+  const make = async () => {
+    status.className = "soft"; status.textContent = "Пишу заметку…";
+    try {
+      v.note = await ask(notePrompt(c), "Conversation:\n" + v.lines.filter(l => l.trans).map(l => `${l.lang}: ${l.orig}\n(${l.trans})`).join("\n"));
+      saveCases(); if (status.isConnected) openVisit(c, v);
+    } catch (e) { status.className = "bad"; status.textContent = e.message; }
+  };
+  const text = `${c.name}, ${day(v.at)}\n\n${v.note}`;
+  show(btn("‹ " + c.name, () => openCase(c), "link"), el("h1", {}, day(v.at)),
+    v.note && el("div", { className: "note" }, v.note),
+    v.note && btn("Отправить близким", () => navigator.share ? navigator.share({ text }).catch(() => {}) : navigator.clipboard.writeText(text), "main"),
+    v.note && el("p", { className: "soft" }, "Заметку написал компьютер. Дозы и даты сверяйте с бумагами от врача."),
+    status, !v.note && v.lines.length > 0 && btn("Написать заметку", make, "main"),
+    el("h2", {}, "Разговор"), ...v.lines.filter(l => l.trans).map(bubble));
+  if (!v.note && v.lines.length && !v.tried) { v.tried = true; make(); }
+}
+function bubble(l) {
+  const n = el("button", { type: "button" }); l.paint = () => {
+    n.className = "b " + (l.error || !l.lang ? "wait" : l.lang === "de" ? "de" : "native");
+    n.replaceChildren(...(l.error ? [el("div", { className: "bad" }, l.error + " Нажмите, чтобы повторить.")]
+      : !l.lang ? ["Перевожу…"]
+      : [el("div", { className: "w" }, l.lang === "de" ? "Немецкий → вам" : "Вы → auf Deutsch"), el("div", { className: "t" }, l.trans || "…"), el("div", { className: "o" }, l.orig)]));
+  };
+  n.onclick = () => l.error ? l.retry() : l.trans && say(l.trans, l.lang === "de" ? cfg.native : "de");
+  l.node = n; l.paint(); return n;
+}
+function consent(c) {
+  show(btn("‹ Назад", () => openCase(c), "link"),
+    el("p", { className: "soft" }, "Покажите этот экран собеседнику."),
+    el("div", { className: "consent", lang: "de" }, el("h1", {}, "Guten Tag!"), el("p", {}, "Ich spreche kaum Deutsch. Darf mein Handy unser Gespräch übersetzen?"),
+      el("p", { className: "soft", style: "margin-top:16px" }, "Ihre Stimme wird zum Übersetzen an einen KI-Dienst im Internet gesendet. Diese App speichert keine Tonaufnahme. Der übersetzte Text bleibt auf diesem Handy als Notiz.")),
+    btn("Ja, einverstanden", () => live(c, true), "main"),
+    btn("Nein, bitte nur tippen", () => live(c, false), "mid"));
+}
+let paintState = () => {};
+async function live(c, withMic) {
+  const v = { at: Date.now(), lines: [] }; let wake = null, over = false;
+  const talk = el("div", { id: "talk" }), state = el("div", { id: "state" });
+  const keep = () => {
+    if (!c.visits.includes(v)) c.visits.push(v);
+    saveCases();
+  };
+  const add = (content, isAudio) => {
+    const l = { lang: "", orig: "", trans: "" };
+    Object.defineProperties(l, Object.fromEntries(["node", "paint", "retry", "error", "job"].map(k => [k, { writable: true, enumerable: false }])));
+    l.retry = async () => {
+      l.error = ""; l.lang = ""; l.paint();
+      try {
+        const r = parse(await ask(interpretPrompt(c, v), content, t => { const p = parse(t); if (p && !over) { Object.assign(l, p); l.paint(); bottom(); } }), true);
+        if (!r) { v.lines.splice(v.lines.indexOf(l), 1); l.node.remove(); return; }
+        Object.assign(l, r); l.paint(); keep();
+        if (!over && (l.lang !== "de" || cfg.speakNative)) say(l.trans, l.lang === "de" ? cfg.native : "de");
+      } catch (e) { l.trans = ""; l.error = e.message; l.paint(); }
+      bottom();
+    };
+    v.lines.push(l); talk.append(bubble(l)); bottom(); return l.job = l.retry();
+  };
+  const bottom = () => !over && scrollTo(0, document.body.scrollHeight);
+  const input = el("input", { placeholder: "Написать / Text eingeben", enterKeyHint: "send" });
+  const form = el("form", { onsubmit: e => { e.preventDefault(); const t = input.value.trim(); if (t) { input.value = ""; add([{ type: "text", text: "Typed instead of spoken:\n" + t }]); } } }, input);
+  const pause = btn("Пауза", () => { mic.paused = !mic.paused; if (mic.paused) mic.flush(); pause.textContent = mic.paused ? "Продолжить" : "Пауза"; paintState(); }, "mid");
+  const lock = async () => { try { wake = await navigator.wakeLock?.request("screen"); } catch {} };
+  const back = () => { if (document.visibilityState === "visible") { lock(); mic?.resume(); } };
+  const finish = async () => {
+    finishBtn.disabled = true; finishBtn.textContent = "Заканчиваю…";
+    if (mic) { mic.flush(); mic.close(); mic = null; }
+    sayQueue = []; speechSynthesis.cancel(); speaking = false; paintState = () => {};
+    document.removeEventListener("visibilitychange", back); wake?.release();
+    await Promise.allSettled(v.lines.map(l => l.job)); over = true;
+    const failed = v.lines.filter(l => !l.trans).length;
+    if (failed && !confirm(`Не переведено фраз: ${failed}. Они пропадут. Закончить?`)) { over = false; finishBtn.disabled = false; finishBtn.textContent = "Закончить"; return; }
+    v.lines = v.lines.filter(l => l.trans);
+    if (v.lines.length) { keep(); openVisit(c, v); } else openCase(c);
+  };
+  const finishBtn = btn("Закончить", finish, "mid");
+  paintState = () => {
+    state.textContent = !withMic ? "Микрофон выключен" : !mic ? "Включаю микрофон…" : speaking ? "Говорю, подождите" : mic.paused ? "Пауза" : mic.inSpeech ? "Слышу речь…" : "Слушаю. Говорите / Bitte sprechen";
+  };
+  const now = btn("Перевести сейчас", () => mic?.flush(), "main");
+  show(talk, el("div", { className: "bar" }, state, withMic && el("div", { id: "level" }, el("i")), withMic && now, form, el("div", { className: "row" }, withMic && pause, finishBtn)));
+  paintState();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(" "));   // iPhone allows voice only after a tap
+  document.addEventListener("visibilitychange", back); lock();
+  if (withMic) try {
+    const m = await openMic(b64 => add([{ type: "input_audio", input_audio: { data: b64, format: "wav" } }]), () => { state.textContent = "Микрофон отключился. Нажмите «Закончить» и начните снова."; });
+    if (over || finishBtn.disabled) return m.close();
+    mic = m; paintState();
+  } catch { state.textContent = "Нет доступа к микрофону. Разрешите его в настройках iPhone или пишите текстом."; }
+}
+function settings() {
+  const f = {}, field = (k, label, type = "text") => el("label", {}, label, f[k] = el("input", { type, value: cfg[k], autocomplete: "off", autocapitalize: "off" }));
+  const native = el("select", {}, el("option", { value: "ru" }, "Русский"), el("option", { value: "uk" }, "Українська")); native.value = cfg.native;
+  const voice = el("select", {}, el("option", { value: "" }, "Только текст (нажмите на фразу, чтобы услышать)"), el("option", { value: "1" }, "Сразу вслух")); voice.value = cfg.speakNative ? "1" : "";
+  const store = () => { cfg = { ...cfg, base: f.base.value.trim().replace(/\/$/, ""), key: f.key.value.trim(), model: f.model.value.trim(), native: native.value, speakNative: !!voice.value }; if (!DEV) save("cfg", cfg); };
+  show(cfg.key && btn("‹ Назад", home, "link"), el("h1", {}, "Настройки"),
+    el("label", {}, "Мой язык", native), el("label", {}, "Перевод с немецкого", voice),
+    el("h2", {}, "Подключение"),
+    el("p", { className: "soft" }, "Сначала добавьте страницу на экран «Домой» и откройте её оттуда. Потом подключите счёт OpenRouter."),
+    btn("Подключить OpenRouter", () => { store(); connect(); }, cfg.key ? "mid" : "main"),
+    el("details", {}, el("summary", {}, "Свой ключ API"), field("base", "Адрес"), field("key", "Ключ", "password"), field("model", "Модель")),
+    btn("Сохранить", () => { store(); home(); }, cfg.key ? "main" : "mid"));
+}
+// ---------- OpenRouter sign-in (OAuth PKCE): the key is created for this phone, with a spend limit ----------
+const b64url = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function connect() {
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32))), state = b64url(crypto.getRandomValues(new Uint8Array(12)));
+  save("pkce", { verifier, state });
+  const q = new URLSearchParams({ callback_url: location.origin + location.pathname, code_challenge: b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))), code_challenge_method: "S256", state, limit: "10", key_label: "Ryadom" });
+  location.href = "https://openrouter.ai/auth?" + q;
+}
+async function start() {
+  const q = new URLSearchParams(location.search), code = q.get("code"), p = load("pkce", null);
+  if (code) {
+    window.history.replaceState(null, "", location.pathname); localStorage.removeItem("pkce");
+    try {
+      if (!p || p.state !== q.get("state")) throw 0;
+      const r = await fetch(OPENROUTER + "/auth/keys", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, code_verifier: p.verifier, code_challenge_method: "S256" }) });
+      const { key } = await r.json(); if (!r.ok || !key) throw 0;
+      cfg = { ...cfg, base: OPENROUTER, model: DEFAULTS.model, key }; save("cfg", cfg);
+    } catch { alert("Подключение не получилось. Попробуйте ещё раз."); }
+  }
+  home();
+}
+start();
+</script></body></html>
