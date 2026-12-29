@@ -19,6 +19,9 @@ button{cursor:pointer;text-align:left}
 button.main{background:#0b6b5d;color:#fff;border:0;font-weight:600;text-align:center;font-size:22px;min-height:68px}
 button.mid{text-align:center}button.link{border:0;background:none;color:var(--me);padding:8px 0;min-height:44px;width:auto}
 button.danger{color:var(--bad)}
+button.pick b{display:block;font-size:22px}button.pick span{color:var(--soft);font-size:17px}
+a.btn{display:block;text-align:center;text-decoration:none;color:inherit;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:14px 16px;margin-top:10px}
+ol{margin:0;padding-left:28px;display:flex;flex-direction:column;gap:16px}ol input{margin-top:10px}
 label{display:block;color:var(--soft);font-size:17px}label input,label select{margin-top:4px;color:var(--ink);font-size:20px}
 .soft{color:var(--soft);font-size:17px}.bad{color:var(--bad)}.row{display:flex;gap:10px}
 .note{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
@@ -197,21 +200,21 @@ function toWav(chunks, rate) {
 
 // ---------- screens ----------
 function home() {
-  if (!cfg.key) return settings();
+  if (!cfg.key) return navigator.standalone === false ? install() : setup();   // standalone is false only in Safari on iPhone and iPad
   show(el("h1", {}, "Рядом"),
-    el("p", { className: "soft" }, "Выберите дело или начните новое. Приложение помнит, что было в прошлый раз."),
+    el("p", { className: "soft" }, cases.length ? "Выберите тему или начните новую. Приложение помнит прошлые разговоры." : "Тема — это то, о чём вы говорите: колено, страховка, квартира. По каждой теме приложение помнит прошлые разговоры."),
     ...[...cases].reverse().map(c => btn(c.name, () => openCase(c))),
-    btn("Новое дело", () => {
-      const name = prompt("О чём это? Например: колено, страховка"); if (!name?.trim()) return;
+    btn("Новая тема", () => {
+      const name = prompt("О чём разговор? Например: колено, страховка"); if (!name?.trim()) return;
       const c = { id: Date.now(), name: name.trim(), visits: [] }; cases.push(c); saveCases(); openCase(c);
     }, "main"),
     btn("Настройки", settings, "link"));
 }
 function openCase(c) {
-  show(btn("‹ Все дела", home, "link"), el("h1", {}, c.name),
+  show(btn("‹ Все темы", home, "link"), el("h1", {}, c.name),
     btn("Начать разговор", () => consent(c), "main"),
     ...[...c.visits].reverse().map(v => btn(day(v.at) + (v.note ? "" : " (без заметки)"), () => openVisit(c, v))),
-    btn("Удалить дело", () => { if (confirm("Удалить дело и все заметки?")) { cases = cases.filter(x => x !== c); saveCases(); home(); } }, "link danger"));
+    btn("Удалить тему", () => { if (confirm("Удалить тему и все заметки?")) { cases = cases.filter(x => x !== c); saveCases(); home(); } }, "link danger"));
 }
 function openVisit(c, v) {
   const status = el("p", { className: "soft" });
@@ -305,20 +308,54 @@ async function live(c, withMic) {
   } catch { state.textContent = "Нет доступа к микрофону. Разрешите его в настройках iPhone или пишите текстом."; }
 }
 function settings() {
-  const f = {}, field = (k, label, type = "text") => el("label", {}, label, f[k] = el("input", { type, value: cfg[k], autocomplete: "off", autocapitalize: "off" }));
-  const native = el("select", {}, el("option", { value: "ru" }, "Русский"), el("option", { value: "uk" }, "Українська")); native.value = cfg.native;
-  const voice = el("select", {}, el("option", { value: "" }, "Только текст (нажмите на фразу, чтобы услышать)"), el("option", { value: "1" }, "Сразу вслух")); voice.value = cfg.speakNative ? "1" : "";
-  const google = el("input", { type: "password", autocomplete: "off", autocapitalize: "off", ariaLabel: "Ключ Google" });
-  const store = () => { cfg = { ...cfg, base: f.base.value.trim().replace(/\/$/, ""), key: f.key.value.trim(), model: f.model.value.trim(), native: native.value, speakNative: !!voice.value }; if (!DEV) save("cfg", cfg); };
-  show(cfg.key && btn("‹ Назад", home, "link"), el("h1", {}, "Настройки"),
+  const put = o => { cfg = { ...cfg, ...o }; if (!DEV) save("cfg", cfg); };
+  const pick = (k, opts, val) => { const n = el("select", { onchange: () => put({ [k]: val ? val(n.value) : n.value }) }, ...opts.map(([value, t]) => el("option", { value }, t))); return n; };
+  const native = pick("native", [["ru", "Русский"], ["uk", "Українська"]]); native.value = cfg.native;
+  const voice = pick("speakNative", [["", "Показывать текстом"], ["1", "Показывать и читать вслух"]], Boolean); voice.value = cfg.speakNative ? "1" : "";
+  show(btn("‹ Назад", home, "link"), el("h1", {}, "Настройки"),
     el("label", {}, "Мой язык", native), el("label", {}, "Перевод с немецкого", voice),
-    el("h2", {}, "Подключение"),
-    el("p", { className: "soft" }, "Сначала добавьте страницу на экран «Домой» и откройте её оттуда. Потом подключите OpenRouter или Google."),
-    btn("Подключить OpenRouter", () => { store(); connect(); }, cfg.key ? "mid" : "main"),
-    el("details", {}, el("summary", {}, "Подключить по ключу Google"), google,
-      btn("Подключить Google", () => { const key = google.value.trim(); if (!key) return; store(); cfg = { ...cfg, ...GOOGLE, key }; if (!DEV) save("cfg", cfg); home(); }, "mid")),
-    el("details", {}, el("summary", {}, "Свой ключ API"), field("base", "Адрес"), field("key", "Ключ", "password"), field("model", "Модель")),
-    btn("Сохранить", () => { store(); home(); }, cfg.key ? "main" : "mid"));
+    el("p", { className: "soft" }, "Переводчик подключён" + (cfg.base === GOOGLE.base ? " через Google." : cfg.base === OPENROUTER ? " через OpenRouter." : ".")),
+    btn("Подключить заново", setup));
+}
+
+// ---------- first start: one step per screen, no technical words ----------
+const steps = (...items) => el("ol", {}, ...items.map(x => el("li", {}, ...[].concat(x))));
+function install() {
+  show(el("h1", {}, "Добавьте «Рядом» на экран телефона"),
+    el("p", {}, "Тогда приложение будет открываться одним нажатием, как остальные."),
+    steps("Нажмите «Поделиться»: квадрат со стрелкой вверх. Если его не видно, сначала нажмите «…».", "Выберите «На экран „Домой“», затем «Добавить».", "Закройте эту страницу и откройте «Рядом» с экрана телефона."),
+    btn("Продолжить здесь", setup, "link"));
+}
+function setup() {
+  const pick = (name, about, go) => el("button", { type: "button", className: "pick", onclick: go }, el("b", {}, name), el("span", {}, about));
+  show(cfg.key && btn("‹ Назад", settings, "link"), el("h1", {}, "Подключите переводчик"),
+    el("p", {}, "Это нужно сделать один раз. Если сложно, попросите близких помочь."),
+    pick("Через Google", "Подойдёт, если у вас есть почта Gmail. Нужно скопировать и вставить один код.", setupGoogle),
+    pick("Через OpenRouter", "Нужно завести новый аккаунт и пополнить счёт. Копировать ничего не нужно.", setupOpenRouter));
+}
+function setupGoogle() {
+  const key = el("input", { type: "password", placeholder: "Вставьте код сюда", autocomplete: "off", autocapitalize: "off", ariaLabel: "Код от Google" });
+  const status = el("p", { className: "bad", role: "status" });
+  const go = btn("Подключить", async () => {
+    const k = key.value.trim(), old = cfg; if (!k) { status.textContent = "Сначала вставьте код."; return; }
+    go.disabled = true; go.textContent = "Проверяю…"; status.textContent = "";
+    cfg = { ...cfg, ...GOOGLE, key: k };
+    try { await ask("Reply with the word OK.", "OK?"); if (!DEV) save("cfg", cfg); home(); }
+    catch (e) { cfg = old; go.disabled = false; go.textContent = "Подключить"; status.textContent = e.message === ERR[401] ? "Код не подошёл. Проверьте, что скопировали его целиком. Новый код начинает работать примерно через минуту." : e.message; }
+  }, "main");
+  show(btn("‹ Назад", setup, "link"), el("h1", {}, "Через Google"),
+    steps(["Откройте страницу Google и войдите в свой аккаунт.", el("a", { className: "btn", href: "https://aistudio.google.com/apikey", target: "_blank", rel: "noopener" }, "Открыть страницу Google")],
+      "Согласитесь с условиями. Google сам создаст код, он называется «API key». Если кода нет, нажмите «Create API key».",
+      "Скопируйте код.",
+      ["Вернитесь сюда и вставьте его.", key]),
+    status, go,
+    el("p", { className: "soft" }, "Этот код как пароль: никому его не показывайте. Он хранится только на этом телефоне."));
+}
+function setupOpenRouter() {
+  show(btn("‹ Назад", setup, "link"), el("h1", {}, "Через OpenRouter"),
+    steps("Нажмите кнопку внизу. Откроется сайт OpenRouter.", "Создайте там аккаунт или войдите.", "Пополните счёт: с него оплачивается перевод.", "Разрешите доступ для «Рядом». Вы вернётесь сюда."),
+    btn("Перейти на OpenRouter", connect, "main"),
+    el("p", { className: "soft" }, "«Рядом» сможет потратить не больше 10 долларов, если вы не измените этот предел."));
 }
 // ---------- OpenRouter sign-in (OAuth PKCE): the key is created for this phone, with a spend limit ----------
 const b64url = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
