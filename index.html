@@ -41,6 +41,7 @@ label{display:block;color:var(--soft);font-size:17px}label input,label select{ma
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const OPENROUTER = "https://openrouter.ai/api/v1";
+const GOOGLE = { base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.8-flash" };
 const DEV = location.hostname === "localhost" && location.search === "?dev";
 const DEFAULTS = { base: OPENROUTER, key: "", model: "google/gemini-3.8-flash", native: "ru", speakNative: false };
 let cfg = DEV ? { ...DEFAULTS, base: "/api", key: "dev", model: "gemini-3.8-flash" } : { ...DEFAULTS, ...load("cfg", {}) };
@@ -70,6 +71,7 @@ async function ask(system, content, onText = () => {}) {
       ...(or ? { reasoning: { effort: "low" }, provider: { zdr: true, data_collection: "deny" } } : { reasoning_effort: "low" }),
     }),
   }).catch(() => { throw Error("Нет связи с интернетом."); });
+  if (res.status === 400 && (await res.text()).includes("API key")) throw Error(ERR[401]);   // Google answers 400 to a bad key
   if (!res.ok) throw Error(ERR[res.status] || "Ошибка переводчика (" + res.status + ").");
   const reader = res.body.getReader(), dec = new TextDecoder();
   let buf = "", out = "", finish = "";
@@ -306,12 +308,15 @@ function settings() {
   const f = {}, field = (k, label, type = "text") => el("label", {}, label, f[k] = el("input", { type, value: cfg[k], autocomplete: "off", autocapitalize: "off" }));
   const native = el("select", {}, el("option", { value: "ru" }, "Русский"), el("option", { value: "uk" }, "Українська")); native.value = cfg.native;
   const voice = el("select", {}, el("option", { value: "" }, "Только текст (нажмите на фразу, чтобы услышать)"), el("option", { value: "1" }, "Сразу вслух")); voice.value = cfg.speakNative ? "1" : "";
+  const google = el("input", { type: "password", autocomplete: "off", autocapitalize: "off", ariaLabel: "Ключ Google" });
   const store = () => { cfg = { ...cfg, base: f.base.value.trim().replace(/\/$/, ""), key: f.key.value.trim(), model: f.model.value.trim(), native: native.value, speakNative: !!voice.value }; if (!DEV) save("cfg", cfg); };
   show(cfg.key && btn("‹ Назад", home, "link"), el("h1", {}, "Настройки"),
     el("label", {}, "Мой язык", native), el("label", {}, "Перевод с немецкого", voice),
     el("h2", {}, "Подключение"),
-    el("p", { className: "soft" }, "Сначала добавьте страницу на экран «Домой» и откройте её оттуда. Потом подключите счёт OpenRouter."),
+    el("p", { className: "soft" }, "Сначала добавьте страницу на экран «Домой» и откройте её оттуда. Потом подключите OpenRouter или Google."),
     btn("Подключить OpenRouter", () => { store(); connect(); }, cfg.key ? "mid" : "main"),
+    el("details", {}, el("summary", {}, "Подключить по ключу Google"), google,
+      btn("Подключить Google", () => { const key = google.value.trim(); if (!key) return; store(); cfg = { ...cfg, ...GOOGLE, key }; if (!DEV) save("cfg", cfg); home(); }, "mid")),
     el("details", {}, el("summary", {}, "Свой ключ API"), field("base", "Адрес"), field("key", "Ключ", "password"), field("model", "Модель")),
     btn("Сохранить", () => { store(); home(); }, cfg.key ? "main" : "mid"));
 }
