@@ -44,10 +44,11 @@ label{display:block;color:var(--soft);font-size:17px}label input,label select{ma
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const OPENROUTER = "https://openrouter.ai/api/v1";
-const GOOGLE = { base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.8-flash" };
+const GOOGLE = { base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.5-flash-lite" };   // larger flash models are slow or refused (503) on a free key
 const DEV = location.hostname === "localhost" && location.search === "?dev";
 const DEFAULTS = { base: OPENROUTER, key: "", model: "google/gemini-3.8-flash", native: "ru", speakNative: false };
 let cfg = DEV ? { ...DEFAULTS, base: "/api", key: "dev", model: "gemini-3.8-flash" } : { ...DEFAULTS, ...load("cfg", {}) };
+if (cfg.base === GOOGLE.base) cfg.model = GOOGLE.model;   // phones connected earlier saved the old model
 let cases = load("cases", []);
 const saveCases = () => save("cases", cases);
 const LANG = { ru: { en: "Russian", tts: "ru-RU" }, uk: { en: "Ukrainian", tts: "uk-UA" }, de: { en: "German", tts: "de-DE" } };
@@ -63,7 +64,7 @@ const show = (...kids) => { app.replaceChildren(...kids.filter(Boolean)); scroll
 const day = t => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 // ---------- model ----------
-const ERR = { 401: "Код доступа не подходит. Откройте настройки и подключите переводчик заново.", 402: "Закончились деньги на счёте переводчика.", 429: "Слишком много запросов. Подождите минуту." };
+const ERR = { 401: "Код доступа не подходит. Откройте настройки и подключите переводчик заново.", 402: "Закончились деньги на счёте переводчика.", 429: "Слишком много запросов. Подождите минуту.", 503: "Сервис перевода сейчас перегружен. Попробуйте через минуту." };
 async function ask(system, content, onText = () => {}) {
   if (!/^[!-~]+$/.test(cfg.key)) throw Error(ERR[401]);   // a code copied in its shortened form ("AIza…") cannot be sent at all
   const or = cfg.base === OPENROUTER;
