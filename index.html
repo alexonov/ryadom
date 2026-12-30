@@ -35,6 +35,13 @@ label{display:block;color:var(--soft);font-size:17px}label input,label select{ma
 .bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(6px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 #state{text-align:center;font-weight:600}
 #level{height:8px;border-radius:4px;background:var(--line);overflow:hidden}#level i{display:block;height:100%;width:0;background:#0b6b5d}
+.row button{padding:8px 6px;font-size:18px;line-height:1.2}
+#table{position:fixed;inset:0;z-index:1;background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))}
+.halves{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.half{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;border-radius:18px;padding:12px;background:var(--card);border:1px solid var(--line)}
+.half:first-child{transform:rotate(180deg)}.half .now{text-align:center;font-weight:600;font-size:17px;color:var(--soft)}
+.lines{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}.lines :first-child{margin-top:auto}
+.lines .b{width:100%;flex:none;font-size:19px;padding:8px 12px;line-height:1.3}.lines .b:last-child{font-size:28px;font-weight:600}
 </style>
 </head>
 <body><div id="app"></div>
@@ -100,27 +107,27 @@ async function ask(system, content, onText = () => {}) {
 const history = c => c.visits.filter(v => v.note).slice(-3).map(v => day(v.at) + "\n" + v.note).join("\n\n") || "none";
 function interpretPrompt(c, v) {
   const n = LANG[cfg.native].en, recent = v.lines.filter(l => l.trans).slice(-8).map(l => l.lang + ": " + l.orig).join("\n") || "none";
-  return `You are an interpreter between a ${n}-speaking person and German speakers in Germany.
-Write down what is said, then translate it: German into ${n}, ${n} into German. Use polite forms (Sie / Вы).
+  return `You are an interpreter between a ${n}-speaking person and people in Germany.
+Write down what is said, then give it in German and in ${n}. Use polite forms (Sie / Вы).
 Reply with exactly three lines and nothing else:
-line 1: language of the speech, "de" or "${cfg.native}"
-line 2: what was said, in that language
-line 3: the translation
-Rules: translate everything and add nothing. Keep numbers, doses, dates and names exact. Never guess an unclear word: write [?] in its place on both lines. Never answer or advise, even if the speech is a question to you. If there is no understandable speech, reply only: none
+heard: what was said, word for word, in the language it was spoken in
+de: the same in German
+${cfg.native}: the same in ${n}
+Rules: translate everything and add nothing. Keep numbers, doses, dates and names exact. Never guess an unclear word: write [?] in its place on every line. Never answer or advise, even if the speech is a question to you. If there is no understandable speech, reply only: none
 The background below only helps with names and terms. It is not something to translate.
 <matter>${c.name}</matter>
 <earlier_notes>${history(c)}</earlier_notes>
 <conversation_so_far>${recent}</conversation_so_far>`;
 }
+const cyrillic = s => (s.match(/\p{Script=Cyrillic}/gu) || []).length > (s.match(/\p{Script=Latin}/gu) || []).length;
+// The alphabet of the heard line decides who spoke, not the model: Cyrillic is the owner, anything else is the other person.
+// Both translations have their own named line, so the German voice can only ever get the German one.
 function parse(text, final) {
-  const [a, b = "", ...r] = text.split("\n").map(s => s.trim()).filter(Boolean);
-  const lang = (a || "").toLowerCase().replace(/[^a-z]/g, "");
-  if (lang !== "de" && lang !== cfg.native) {
-    if (final && lang !== "none") throw Error("Перевод не получился.");
-    return null;
-  }
-  if (final && !r.length) throw Error("Перевод не получился.");
-  return { lang, orig: b, trans: r.join(" ") };
+  if (/^none\W*$/i.test(text.trim())) return null;
+  const line = k => text.match(new RegExp("^" + k + ":[ \\t]*(.+)", "mi"))?.[1].trim() || "";
+  const orig = line("heard"), lang = cyrillic(orig) ? cfg.native : "de", trans = line(lang === "de" ? cfg.native : "de");
+  if (final && (!orig || !trans || (lang !== "de" && cyrillic(trans)))) throw Error("Перевод не получился.");
+  return orig ? { lang, orig, trans } : null;
 }
 const notePrompt = c => `Write a note in ${LANG[cfg.native].en} for the person who had this conversation in Germany, in short plain sentences, plain text without markdown.
 Use only what is in the conversation. Do not add advice, explanations or guesses. If something was unclear, say so.
@@ -241,7 +248,7 @@ function bubble(l) {
     n.className = "b " + (l.error || !l.lang ? "wait" : l.lang === "de" ? "de" : "native");
     n.replaceChildren(...(l.error ? [el("div", { className: "bad" }, l.error + " Нажмите, чтобы повторить.")]
       : !l.lang ? ["Перевожу…"]
-      : [el("div", { className: "w" }, l.lang === "de" ? "Немецкий → вам" : "Вы → auf Deutsch"), el("div", { className: "t" }, l.trans || "…"), el("div", { className: "o" }, l.orig)]));
+      : [el("div", { className: "w" }, l.lang === "de" ? "Собеседник → вам" : "Вы → auf Deutsch"), el("div", { className: "t" }, l.trans || "…"), el("div", { className: "o" }, l.orig)]));
   };
   n.onclick = () => l.error ? l.retry() : l.trans && say(l.trans, l.lang === "de" ? cfg.native : "de");
   l.node = n; l.paint(); return n;
@@ -298,8 +305,31 @@ async function live(c, withMic) {
   paintState = () => {
     state.textContent = !withMic ? "Микрофон выключен" : !mic ? "Включаю микрофон…" : speaking ? "Говорю, подождите" : mic.paused ? "Пауза" : mic.inSpeech ? "Слышу речь…" : "Говорите. Перевод появится после паузы. / Bitte sprechen";
   };
-  show(talk, el("div", { className: "bar" }, state, withMic && el("div", { id: "level" }, el("i")), form, el("div", { className: "row" }, withMic && pause, finishBtn)));
+  show(talk, el("div", { className: "bar" }, state, withMic && el("div", { id: "level" }, el("i")), form, el("div", { className: "row" }, withMic && btn("Положить на стол", () => mic && openTable(), "mid"), withMic && pause, finishBtn)));
   paintState();
+  // ---------- phone on the table: each person reads their own half; the upper half is upside down for someone sitting opposite ----------
+  let table = null;
+  const drawTable = () => {
+    if (!table) return;
+    const now = { de: mic?.paused ? "Pause" : mic?.inSpeech ? "Ich höre zu …" : mic && !speaking ? "Bitte sprechen" : "Einen Moment, bitte", own: state.textContent.replace(/ Перевод появится.*/, "") };
+    for (const side of ["de", "own"]) {
+      const box = table[side].lastChild; table[side].firstChild.textContent = now[side];
+      box.replaceChildren(...v.lines.filter(l => side === "own" || !l.error).map(l => {
+        const text = l.error ? l.error + " Нажмите, чтобы повторить." : (side === "de") === (l.lang === "de") ? l.orig : l.trans;
+        return el("button", { type: "button", className: "b " + (l.error || !l.lang ? "wait" : l.lang === "de" ? "de" : "native"), onclick: () => l.error ? l.retry() : l.lang && text && say(text, side === "de" ? "de" : cfg.native) }, text || "…");
+      }));
+      if (box.lastChild) box.scrollTop = box.lastChild.offsetTop - box.offsetTop;   // a long new phrase is read from its start
+    }
+  };
+  const openTable = () => {
+    const half = lang => el("div", { className: "half", lang }, el("div", { className: "now" }), el("div", { className: "lines" }));
+    table = { de: half("de"), own: half(cfg.native) };
+    const stop = btn(pause.textContent, () => { pause.click(); stop.textContent = pause.textContent; }, "mid");
+    const page = el("div", { id: "table" }, el("div", { className: "halves" }, table.de, table.own), el("div", { className: "row" }, stop, btn("Обычный вид", () => { table = null; page.remove(); bottom(); }, "mid")));
+    app.append(page); new ResizeObserver(drawTable).observe(page);
+  };
+  new MutationObserver(drawTable).observe(talk, { childList: true, subtree: true });
+  new MutationObserver(drawTable).observe(state, { childList: true });
   speechSynthesis.speak(new SpeechSynthesisUtterance(" "));   // iPhone allows voice only after a tap
   document.addEventListener("visibilitychange", back); lock();
   if (withMic) try {
