@@ -63,8 +63,9 @@ const show = (...kids) => { app.replaceChildren(...kids.filter(Boolean)); scroll
 const day = t => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 // ---------- model ----------
-const ERR = { 401: "Ключ не подходит. Откройте настройки.", 402: "Закончились деньги на счёте переводчика.", 429: "Слишком много запросов. Подождите минуту." };
+const ERR = { 401: "Код доступа не подходит. Откройте настройки и подключите переводчик заново.", 402: "Закончились деньги на счёте переводчика.", 429: "Слишком много запросов. Подождите минуту." };
 async function ask(system, content, onText = () => {}) {
+  if (!/^[!-~]+$/.test(cfg.key)) throw Error(ERR[401]);   // a code copied in its shortened form ("AIza…") cannot be sent at all
   const or = cfg.base === OPENROUTER;
   const res = await fetch(cfg.base + "/chat/completions", {
     method: "POST", signal: AbortSignal.timeout(45000),
@@ -73,7 +74,7 @@ async function ask(system, content, onText = () => {}) {
       model: cfg.model, stream: true, messages: [{ role: "system", content: system }, { role: "user", content }],
       ...(or ? { reasoning: { effort: "low" }, provider: { zdr: true, data_collection: "deny" } } : { reasoning_effort: "low" }),
     }),
-  }).catch(() => { throw Error("Нет связи с интернетом."); });
+  }).catch(e => { throw Error(!navigator.onLine ? "Нет связи с интернетом." : e.name === "TimeoutError" ? "Переводчик долго не отвечает." : "Не получилось связаться с переводчиком (" + e.message + ")."); });
   if (res.status === 400 && (await res.text()).includes("API key")) throw Error(ERR[401]);   // Google answers 400 to a bad key
   if (!res.ok) throw Error(ERR[res.status] || "Ошибка переводчика (" + res.status + ").");
   const reader = res.body.getReader(), dec = new TextDecoder();
@@ -200,7 +201,7 @@ function toWav(chunks, rate) {
 
 // ---------- screens ----------
 function home() {
-  if (!cfg.key) return navigator.standalone === false ? install() : setup();   // standalone is false only in Safari on iPhone and iPad
+  if (!cfg.key) return navigator.standalone === false && navigator.maxTouchPoints ? install() : setup();   // Safari on iPhone or iPad, not opened from the Home Screen
   show(el("h1", {}, "Рядом"),
     el("p", { className: "soft" }, cases.length ? "Выберите тему или начните новую. Приложение помнит прошлые разговоры." : "Тема — это то, о чём вы говорите: колено, страховка, квартира. По каждой теме приложение помнит прошлые разговоры."),
     ...[...cases].reverse().map(c => btn(c.name, () => openCase(c))),
@@ -294,10 +295,9 @@ async function live(c, withMic) {
   };
   const finishBtn = btn("Закончить", finish, "mid");
   paintState = () => {
-    state.textContent = !withMic ? "Микрофон выключен" : !mic ? "Включаю микрофон…" : speaking ? "Говорю, подождите" : mic.paused ? "Пауза" : mic.inSpeech ? "Слышу речь…" : "Слушаю. Говорите / Bitte sprechen";
+    state.textContent = !withMic ? "Микрофон выключен" : !mic ? "Включаю микрофон…" : speaking ? "Говорю, подождите" : mic.paused ? "Пауза" : mic.inSpeech ? "Слышу речь…" : "Говорите. Перевод появится после паузы. / Bitte sprechen";
   };
-  const now = btn("Перевести сейчас", () => mic?.flush(), "main");
-  show(talk, el("div", { className: "bar" }, state, withMic && el("div", { id: "level" }, el("i")), withMic && now, form, el("div", { className: "row" }, withMic && pause, finishBtn)));
+  show(talk, el("div", { className: "bar" }, state, withMic && el("div", { id: "level" }, el("i")), form, el("div", { className: "row" }, withMic && pause, finishBtn)));
   paintState();
   speechSynthesis.speak(new SpeechSynthesisUtterance(" "));   // iPhone allows voice only after a tap
   document.addEventListener("visibilitychange", back); lock();
@@ -341,12 +341,12 @@ function setupGoogle() {
     go.disabled = true; go.textContent = "Проверяю…"; status.textContent = "";
     cfg = { ...cfg, ...GOOGLE, key: k };
     try { await ask("Reply with the word OK.", "OK?"); if (!DEV) save("cfg", cfg); home(); }
-    catch (e) { cfg = old; go.disabled = false; go.textContent = "Подключить"; status.textContent = e.message === ERR[401] ? "Код не подошёл. Проверьте, что скопировали его целиком. Новый код начинает работать примерно через минуту." : e.message; }
+    catch (e) { cfg = old; go.disabled = false; go.textContent = "Подключить"; status.textContent = e.message === ERR[401] ? "Код не подошёл. Скопируйте его кнопкой копирования: на странице Google он может быть показан не целиком. Новый код начинает работать примерно через минуту." : e.message; }
   }, "main");
   show(btn("‹ Назад", setup, "link"), el("h1", {}, "Через Google"),
     steps(["Откройте страницу Google и войдите в свой аккаунт.", el("a", { className: "btn", href: "https://aistudio.google.com/apikey", target: "_blank", rel: "noopener" }, "Открыть страницу Google")],
       "Согласитесь с условиями. Google сам создаст код, он называется «API key». Если кода нет, нажмите «Create API key».",
-      "Скопируйте код.",
+      "Скопируйте код кнопкой копирования рядом с ним. Не выделяйте его пальцем: он может быть показан не целиком.",
       ["Вернитесь сюда и вставьте его.", key]),
     status, go,
     el("p", { className: "soft" }, "Этот код как пароль: никому его не показывайте. Он хранится только на этом телефоне."));
