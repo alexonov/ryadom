@@ -11,37 +11,56 @@
 :root{--bg:#f6f4ef;--card:#fff;--ink:#1c2321;--soft:#66706c;--line:#dcd8ce;--me:#0b6b5d;--meb:#e0f0ec;--de:#8a4b08;--deb:#fdf0dc;--bad:#a32020}
 @media(prefers-color-scheme:dark){:root{--bg:#141817;--card:#1f2523;--ink:#f1efe9;--soft:#a3aeaa;--line:#36403c;--me:#7fd6c5;--meb:#17332e;--de:#f3b96b;--deb:#3a2a14;--bad:#ff9c9c}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.4 -apple-system,system-ui,sans-serif}
-#app{max-width:680px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
-h1{font-size:30px;margin:0;line-height:1.2}h2{font-size:21px;margin:10px 0 0}p{margin:0}
+html{font-size:20px;-webkit-text-size-adjust:100%}
+body{margin:0;overflow-wrap:break-word;background:var(--bg);color:var(--ink);font:1rem/1.4 -apple-system,system-ui,sans-serif}
+#app{max-width:680px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+h1{font-size:1.5rem;margin:0;line-height:1.2}h2{font-size:1.05rem;margin:10px 0 0}p{margin:0}
 button,input,select{font:inherit;color:inherit;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:14px 16px;min-height:56px;width:100%}
 button{cursor:pointer;text-align:left}
-button.main{background:#0b6b5d;color:#fff;border:0;font-weight:600;text-align:center;font-size:22px;min-height:68px}
+button.main{background:#0b6b5d;color:#fff;border:0;font-weight:600;text-align:center;font-size:1.1rem;min-height:68px}
 button.mid{text-align:center}button.link{border:0;background:none;color:var(--me);padding:8px 0;min-height:44px;width:auto}
 button.danger{color:var(--bad)}
-button.pick b{display:block;font-size:22px}button.pick span{color:var(--soft);font-size:17px}
+button.pick b{display:block;font-size:1.1rem}button.pick span{color:var(--soft);font-size:0.85rem}
 a.btn{display:block;text-align:center;text-decoration:none;color:inherit;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:14px 16px;margin-top:10px}
 ol{margin:0;padding-left:28px;display:flex;flex-direction:column;gap:16px}ol input{margin-top:10px}
-label{display:block;color:var(--soft);font-size:17px}label input,label select{margin-top:4px;color:var(--ink);font-size:20px}
-.soft{color:var(--soft);font-size:17px}.bad{color:var(--bad)}.row{display:flex;gap:10px}
+label{display:block;color:var(--soft);font-size:0.85rem}label input,label select{margin-top:4px;color:var(--ink);font-size:1rem}
+.soft{color:var(--soft);font-size:0.85rem}.bad{color:var(--bad)}.row{display:flex;gap:10px}
 .note{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .consent{font-size:26px;line-height:1.35;flex:1}
 #talk{flex:1;display:flex;flex-direction:column;gap:12px}
 .b{border:0;border-radius:18px;padding:14px 16px;width:94%;min-height:0}
 .b.native{background:var(--meb);align-self:flex-end}.b.de{background:var(--deb);align-self:flex-start}
 .b.wait{background:var(--card);border:1px dashed var(--line);align-self:center}
-.b .t{font-size:27px;line-height:1.3;font-weight:600}.b .o{font-size:16px;color:var(--soft);margin-top:6px}
-.b .w{font-size:15px;font-weight:600}.b.native .w{color:var(--me)}.b.de .w{color:var(--de)}
+.b .t{font-size:1.35rem;line-height:1.3;font-weight:600}.b .o{font-size:0.8rem;color:var(--soft);margin-top:6px}
+.b .w{font-size:0.75rem;font-weight:600}.b.native .w{color:var(--me)}.b.de .w{color:var(--de)}
 .bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(6px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 #state{text-align:center;font-weight:600}
 #level{height:8px;border-radius:4px;background:var(--line);overflow:hidden}#level i{display:block;height:100%;width:0;background:#0b6b5d}
-.row button{padding:8px 6px;font-size:18px;line-height:1.2}
-#table{position:fixed;inset:0;z-index:1;background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))}
+.ic{display:flex}.ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+button.icon{width:48px;min-height:48px;padding:0;border:0;background:none;color:var(--me);display:flex;align-items:center;justify-content:center;flex:none}
+button.item{display:flex;align-items:center;justify-content:space-between;gap:10px}button.item::after{content:"›";color:var(--soft);font-size:1.3rem;line-height:1}
+button.share{display:flex;align-items:center;justify-content:center;gap:10px}
+form{position:relative}form input{padding-right:60px;border-radius:28px}form button.icon{position:absolute;right:6px;top:6px;width:44px;min-height:44px;border-radius:50%;background:#0b6b5d;color:#fff}
+.controls{display:flex;justify-content:space-evenly;gap:4px}
+.ctl{border:0;background:none;width:88px;min-height:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:16px}
+.ctl .ic{width:64px;height:64px;border-radius:50%;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line)}
+.ctl[aria-pressed=true] .ic{background:var(--ink);color:var(--bg)}.ctl.end .ic{background:#c62f2f;border-color:#c62f2f;color:#fff}.ctl:disabled{opacity:.5}
+#live{flex:1;display:flex;flex-direction:column;gap:14px}#live>.halves{display:none}
+#live.table{position:fixed;inset:0;max-width:680px;margin:0 auto;background:var(--bg);gap:8px;padding:calc(8px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+#live.table>.halves{display:flex}#live.table>#talk,#live.table #state,#live.table form{display:none}
 .halves{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 .half{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;border-radius:18px;padding:12px;background:var(--card);border:1px solid var(--line)}
-.half:first-child{transform:rotate(180deg)}.half .now{text-align:center;font-weight:600;font-size:17px;color:var(--soft)}
+.half:first-child{transform:rotate(180deg)}.half .now{text-align:center;font-weight:600;font-size:0.85rem;color:var(--soft)}
 .lines{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}.lines :first-child{margin-top:auto}
-.lines .b{width:100%;flex:none;font-size:19px;padding:8px 12px;line-height:1.3}.lines .b:last-child{font-size:28px;font-weight:600}
+.lines .b{width:auto;max-width:92%;flex:none;align-self:flex-start;font-size:0.95rem;padding:8px 12px;line-height:1.3}.lines .b.mine{align-self:flex-end}.lines .b:last-child{font-size:1.4rem;font-weight:600}
+/* clean view: the newest phrase as large as fits, nothing else but the controls */
+#live.clean{position:fixed;inset:0;max-width:680px;margin:0 auto;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom))}
+#live.clean>#talk{min-height:0;overflow-y:auto;gap:6px}#talk>:first-child{margin-top:auto}
+.clean .b{flex:none;padding:8px 10px;hyphens:auto;-webkit-hyphens:auto;-webkit-hyphenate-limit-before:6;-webkit-hyphenate-limit-after:6}.clean #talk .b{width:auto;max-width:100%}.clean .lines .b{max-width:100%}
+.clean #talk .w,.clean #talk .o,.clean form,.clean #level,.clean .ctl span:last-child{display:none}
+.clean #talk .t{font-size:1rem;line-height:1.2;font-weight:400}.clean #talk .b:last-child .t,.clean .lines .b:last-child{line-height:1.2;font-weight:600}
+.clean .bar{padding:0;gap:4px}.clean .ctl{width:72px}.clean .half{padding:6px;gap:4px}.clean .lines{gap:6px}
 </style>
 </head>
 <body><div id="app"></div>
@@ -60,29 +79,55 @@ let cases = load("cases", []);
 const saveCases = () => save("cases", cases);
 const LANG = { ru: { en: "Russian", tts: "ru-RU" }, uk: { en: "Ukrainian", tts: "uk-UA" }, de: { en: "German", tts: "de-DE" } };
 
-// ---------- small DOM helper: text only, never HTML from the model ----------
+// ---------- small DOM helper: text only, never HTML from the model (innerHTML is used for the fixed icons only) ----------
 const app = document.getElementById("app");
 function el(tag, props = {}, ...kids) {
   const n = Object.assign(document.createElement(tag), props);
   n.append(...kids.filter(k => k != null && k !== false)); return n;
 }
 const btn = (text, onclick, className = "") => el("button", { onclick, className, type: "button" }, text);
+// Icons and controls people already know: a voice recorder (pause, red stop), a messenger (send arrow, own words on the right), iPhone lists (›, gear).
+const ICON = {
+  pause: '<path d="M9 5v14M15 5v14" stroke-width="4"/>', play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+  sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11"/>',
+  send: '<path d="M12 19V5M6 11l6-6 6 6"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>',
+  table: '<path d="M2 12h20"/><g fill="currentColor" stroke="none"><circle cx="12" cy="16.5" r="2.1"/><path d="M6.5 23.5c0-5 11-5 11 0z"/><circle cx="12" cy="7.5" r="2.1"/><path d="M6.5 .5c0 5 11 5 11 0z"/></g>',
+  gear: '<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" fill="currentColor" stroke="none" fill-rule="evenodd"/>',   // Material Icons, Apache 2.0
+};
+const icon = k => el("span", { className: "ic", innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>` });
 const show = (...kids) => { app.replaceChildren(...kids.filter(Boolean)); scrollTo(0, 0); };
 const day = t => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+
+// ---------- letter size: follow the size chosen in the iPhone settings, as far as words still fit the screen ----------
+let rem = 20;
+function letters() {
+  let px = 17;   // the iPhone's standard text size
+  if (navigator.maxTouchPoints && CSS.supports("font", "-apple-system-body")) {
+    const n = el("span", {}, "x"); n.style.font = "-apple-system-body"; document.body.append(n); px = parseFloat(getComputedStyle(n).fontSize); n.remove();
+  }
+  rem = Math.max(20, Math.min(20 * px / 17, Math.min(innerWidth, screen.width) / 11));
+  document.documentElement.style.fontSize = rem + "px";
+}
+const clean = () => cfg.clean ?? screen.height / rem < 36;   // a small screen or large letters start in the clean view; settings can change it
+function fit(n, box) {   // largest letters that show the whole phrase; a very long phrase stays readable and scrolls
+  let px = Math.max(34, Math.min(rem * 1.5, innerWidth / 8)); const least = Math.max(24, rem * 0.9);
+  do n.style.fontSize = px + "px"; while ((n.scrollHeight > box.clientHeight - 16 || n.scrollWidth > n.clientWidth) && (px -= 2) >= least);
+}
 
 // ---------- model ----------
 const ERR = { 401: "Код доступа не подходит. Откройте настройки и подключите переводчик заново.", 402: "Закончились деньги на счёте переводчика.", 429: "Слишком много запросов. Подождите минуту.", 503: "Сервис перевода сейчас перегружен. Попробуйте через минуту." };
 async function ask(system, content, onText = () => {}) {
   if (!/^[!-~]+$/.test(cfg.key)) throw Error(ERR[401]);   // a code copied in its shortened form ("AIza…") cannot be sent at all
   const or = cfg.base === OPENROUTER;
+  const stop = new AbortController(); let late = false; setTimeout(() => { late = true; stop.abort(); }, 45000);   // AbortSignal.timeout needs iOS 16
   const res = await fetch(cfg.base + "/chat/completions", {
-    method: "POST", signal: AbortSignal.timeout(45000),
+    method: "POST", signal: stop.signal,
     headers: { Authorization: "Bearer " + cfg.key, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: cfg.model, stream: true, messages: [{ role: "system", content: system }, { role: "user", content }],
       ...(or ? { reasoning: { effort: "low" }, provider: { zdr: true, data_collection: "deny" } } : { reasoning_effort: "low" }),
     }),
-  }).catch(e => { throw Error(!navigator.onLine ? "Нет связи с интернетом." : e.name === "TimeoutError" ? "Переводчик долго не отвечает." : "Не получилось связаться с переводчиком (" + e.message + ")."); });
+  }).catch(e => { throw Error(!navigator.onLine ? "Нет связи с интернетом." : late ? "Переводчик долго не отвечает." : "Не получилось связаться с переводчиком (" + e.message + ")."); });
   if (res.status === 400 && (await res.text()).includes("API key")) throw Error(ERR[401]);   // Google answers 400 to a bad key
   if (!res.ok) throw Error(ERR[res.status] || "Ошибка переводчика (" + res.status + ").");
   const reader = res.body.getReader(), dec = new TextDecoder();
@@ -145,7 +190,7 @@ function pump() {
   const [text, lang] = sayQueue.shift();
   const u = new SpeechSynthesisUtterance(text); u.lang = LANG[lang].tts;
   const voice = speechSynthesis.getVoices().find(x => x.lang.replace("_", "-") === u.lang); if (voice) u.voice = voice;
-  speaking = true; paintState();
+  speaking = lang; paintState();
   let t; const end = () => { clearTimeout(t); if (!speaking) return; speaking = false; paintState(); setTimeout(pump, 150); };
   u.onend = u.onerror = end; t = setTimeout(end, 3000 + text.length * 120);
   speechSynthesis.speak(u);
@@ -210,19 +255,18 @@ function toWav(chunks, rate) {
 // ---------- screens ----------
 function home() {
   if (!cfg.key) return navigator.standalone === false && navigator.maxTouchPoints ? install() : setup();   // Safari on iPhone or iPad, not opened from the Home Screen
-  show(el("h1", {}, "Рядом"),
+  show(el("div", { className: "head" }, el("h1", {}, "Рядом"), el("button", { type: "button", className: "icon", ariaLabel: "Настройки", onclick: settings }, icon("gear"))),
     el("p", { className: "soft" }, cases.length ? "Выберите тему или начните новую. Приложение помнит прошлые разговоры." : "Тема — это то, о чём вы говорите: колено, страховка, квартира. По каждой теме приложение помнит прошлые разговоры."),
-    ...[...cases].reverse().map(c => btn(c.name, () => openCase(c))),
+    ...[...cases].reverse().map(c => btn(c.name, () => openCase(c), "item")),
     btn("Новая тема", () => {
       const name = prompt("О чём разговор? Например: колено, страховка"); if (!name?.trim()) return;
       const c = { id: Date.now(), name: name.trim(), visits: [] }; cases.push(c); saveCases(); openCase(c);
-    }, "main"),
-    btn("Настройки", settings, "link"));
+    }, "main"));
 }
 function openCase(c) {
   show(btn("‹ Все темы", home, "link"), el("h1", {}, c.name),
     btn("Начать разговор", () => consent(c), "main"),
-    ...[...c.visits].reverse().map(v => btn(day(v.at) + (v.note ? "" : " (без заметки)"), () => openVisit(c, v))),
+    ...[...c.visits].reverse().map(v => btn(day(v.at) + (v.note ? "" : " (без заметки)"), () => openVisit(c, v), "item")),
     btn("Удалить тему", () => { if (confirm("Удалить тему и все заметки?")) { cases = cases.filter(x => x !== c); saveCases(); home(); } }, "link danger"));
 }
 function openVisit(c, v) {
@@ -237,7 +281,7 @@ function openVisit(c, v) {
   const text = `${c.name}, ${day(v.at)}\n\n${v.note}`;
   show(btn("‹ " + c.name, () => openCase(c), "link"), el("h1", {}, day(v.at)),
     v.note && el("div", { className: "note" }, v.note),
-    v.note && btn("Отправить близким", () => navigator.share ? navigator.share({ text }).catch(() => {}) : navigator.clipboard.writeText(text), "main"),
+    v.note && el("button", { type: "button", className: "main share", onclick: () => navigator.share ? navigator.share({ text }).catch(() => {}) : navigator.clipboard.writeText(text) }, icon("share"), "Отправить близким"),
     v.note && el("p", { className: "soft" }, "Заметку написал компьютер. Дозы и даты сверяйте с бумагами от врача."),
     status, !v.note && v.lines.length > 0 && btn("Написать заметку", make, "main"),
     el("h2", {}, "Разговор"), ...v.lines.filter(l => l.trans).map(bubble));
@@ -248,7 +292,7 @@ function bubble(l) {
     n.className = "b " + (l.error || !l.lang ? "wait" : l.lang === "de" ? "de" : "native");
     n.replaceChildren(...(l.error ? [el("div", { className: "bad" }, l.error + " Нажмите, чтобы повторить.")]
       : !l.lang ? ["Перевожу…"]
-      : [el("div", { className: "w" }, l.lang === "de" ? "Собеседник → вам" : "Вы → auf Deutsch"), el("div", { className: "t" }, l.trans || "…"), el("div", { className: "o" }, l.orig)]));
+      : [el("div", { className: "w" }, l.lang === "de" ? "Собеседник → вам" : "Вы → auf Deutsch"), el("div", { className: "t", lang: l.lang === "de" ? cfg.native : "de" }, l.trans || "…"), el("div", { className: "o" }, l.orig)]));
   };
   n.onclick = () => l.error ? l.retry() : l.trans && say(l.trans, l.lang === "de" ? cfg.native : "de");
   l.node = n; l.paint(); return n;
@@ -286,65 +330,79 @@ async function live(c, withMic) {
   };
   const bottom = () => !over && scrollTo(0, document.body.scrollHeight);
   const input = el("input", { placeholder: "Написать / Text eingeben", enterKeyHint: "send" });
-  const form = el("form", { onsubmit: e => { e.preventDefault(); const t = input.value.trim(); if (t) { input.value = ""; add([{ type: "text", text: "Typed instead of spoken:\n" + t }]); } } }, input);
-  const pause = btn("Пауза", () => { mic.paused = !mic.paused; if (mic.paused) mic.flush(); pause.textContent = mic.paused ? "Продолжить" : "Пауза"; paintState(); }, "mid");
+  const ctl = (k, text, onclick, cls = "") => el("button", { type: "button", className: "ctl " + cls, ariaLabel: text, onclick }, icon(k), el("span", {}, text));
+  const form = el("form", { onsubmit: e => { e.preventDefault(); const t = input.value.trim(); if (t) { input.value = ""; add([{ type: "text", text: "Typed instead of spoken:\n" + t }]); } } }, input, el("button", { className: "icon", ariaLabel: "Отправить / Senden" }, icon("send")));
+  const pause = ctl("pause", "Пауза", () => {
+    if (!mic) return;
+    mic.paused = !mic.paused; if (mic.paused) mic.flush();
+    pause.replaceChildren(icon(mic.paused ? "play" : "pause"), el("span", {}, mic.paused ? "Продолжить" : "Пауза")); pause.ariaLabel = pause.lastChild.textContent; paintState();
+  });
   const lock = async () => { try { wake = await navigator.wakeLock?.request("screen"); } catch {} };
   const back = () => { if (document.visibilityState === "visible") { lock(); mic?.resume(); } };
   const finish = async () => {
-    finishBtn.disabled = true; finishBtn.textContent = "Заканчиваю…";
+    finishBtn.disabled = true; finishBtn.lastChild.textContent = "Заканчиваю…";
     if (mic) { mic.flush(); mic.close(); mic = null; }
     sayQueue = []; speechSynthesis.cancel(); speaking = false; paintState = () => {};
     document.removeEventListener("visibilitychange", back); wake?.release();
     await Promise.allSettled(v.lines.map(l => l.job)); over = true;
     const failed = v.lines.filter(l => !l.trans).length;
-    if (failed && !confirm(`Не переведено фраз: ${failed}. Они пропадут. Закончить?`)) { over = false; finishBtn.disabled = false; finishBtn.textContent = "Закончить"; return; }
+    if (failed && !confirm(`Не переведено фраз: ${failed}. Они пропадут. Закончить?`)) { over = false; finishBtn.disabled = false; finishBtn.lastChild.textContent = "Закончить"; return; }
     v.lines = v.lines.filter(l => l.trans);
     if (v.lines.length) { keep(); openVisit(c, v); } else openCase(c);
   };
-  const finishBtn = btn("Закончить", finish, "mid");
+  const finishBtn = ctl("stop", "Закончить", finish, "end");
   paintState = () => {
-    state.textContent = !withMic ? "Микрофон выключен" : !mic ? "Включаю микрофон…" : speaking ? "Говорю, подождите" : mic.paused ? "Пауза" : mic.inSpeech ? "Слышу речь…" : "Говорите. Перевод появится после паузы. / Bitte sprechen";
+    state.textContent = !withMic ? "Микрофон выключен" : !mic ? "Включаю микрофон…" : speaking ? "Говорю, подождите" : mic.paused ? "Пауза" : mic.inSpeech ? "Слышу речь…" : page.classList.contains("clean") ? "Говорите" : "Говорите. Перевод появится после паузы. / Bitte sprechen";
   };
-  show(talk, el("div", { className: "bar" }, state, withMic && el("div", { id: "level" }, el("i")), form, el("div", { className: "row" }, withMic && btn("Положить на стол", () => mic && openTable(), "mid"), withMic && pause, finishBtn)));
-  paintState();
   // ---------- phone on the table: each person reads their own half; the upper half is upside down for someone sitting opposite ----------
-  let table = null;
+  const half = lang => el("div", { className: "half", lang }, el("div", { className: "now" }), el("div", { className: "lines" }));
+  const table = { de: half("de"), own: half(cfg.native) };
   const drawTable = () => {
-    if (!table) return;
+    const big = page.classList.contains("clean");
+    if (!page.classList.contains("table")) {
+      if (!big || !talk.lastChild) return;
+      for (const n of talk.querySelectorAll(".t")) n.style.fontSize = "";
+      const n = talk.lastChild.querySelector(".t"); if (n) fit(n, talk);
+      talk.scrollTop = talk.lastChild.offsetTop - talk.offsetTop; return;
+    }
     const now = { de: mic?.paused ? "Pause" : mic?.inSpeech ? "Ich höre zu …" : mic && !speaking ? "Bitte sprechen" : "Einen Moment, bitte", own: state.textContent.replace(/ Перевод появится.*/, "") };
     for (const side of ["de", "own"]) {
       const box = table[side].lastChild; table[side].firstChild.textContent = now[side];
       box.replaceChildren(...v.lines.filter(l => side === "own" || !l.error).map(l => {
         const text = l.error ? l.error + " Нажмите, чтобы повторить." : (side === "de") === (l.lang === "de") ? l.orig : l.trans;
-        return el("button", { type: "button", className: "b " + (l.error || !l.lang ? "wait" : l.lang === "de" ? "de" : "native"), onclick: () => l.error ? l.retry() : l.lang && text && say(text, side === "de" ? "de" : cfg.native) }, text || "…");
+        return el("button", { type: "button", className: "b " + (l.error || !l.lang ? "wait" : l.lang === "de" ? "de" : "native") + ((side === "de") === (l.lang === "de") ? " mine" : ""), onclick: () => l.error ? l.retry() : l.lang && text && say(text, side === "de" ? "de" : cfg.native) }, text || "…");
       }));
+      if (big && box.lastChild) fit(box.lastChild, box);
       if (box.lastChild) box.scrollTop = box.lastChild.offsetTop - box.offsetTop;   // a long new phrase is read from its start
     }
   };
-  const openTable = () => {
-    const half = lang => el("div", { className: "half", lang }, el("div", { className: "now" }), el("div", { className: "lines" }));
-    table = { de: half("de"), own: half(cfg.native) };
-    const stop = btn(pause.textContent, () => { pause.click(); stop.textContent = pause.textContent; }, "mid");
-    const page = el("div", { id: "table" }, el("div", { className: "halves" }, table.de, table.own), el("div", { className: "row" }, stop, btn("Обычный вид", () => { table = null; page.remove(); bottom(); }, "mid")));
-    app.append(page); new ResizeObserver(drawTable).observe(page);
-  };
+  const onTable = ctl("table", "На столе", () => { onTable.ariaPressed = String(page.classList.toggle("table")); drawTable(); bottom(); });
+  // Reads the other person's words aloud in the owner's language. The choice is saved. The microphone is off while the phone speaks.
+  const aloud = ctl("sound", "Читать мне", () => {
+    cfg.speakNative = !cfg.speakNative; if (!DEV) save("cfg", cfg); aloud.ariaPressed = String(cfg.speakNative);
+    if (!cfg.speakNative) { sayQueue = sayQueue.filter(([, lang]) => lang === "de"); if (speaking && speaking !== "de") speechSynthesis.cancel(); }
+  });
+  aloud.ariaPressed = String(cfg.speakNative);
+  const page = el("div", { id: "live", className: withMic && clean() ? "clean" : "" }, talk, el("div", { className: "halves" }, table.de, table.own),
+    el("div", { className: "bar" }, state, withMic && el("div", { id: "level" }, el("i")), form, el("div", { className: "controls" }, aloud, withMic && onTable, withMic && pause, finishBtn)));
+  onTable.ariaPressed = "false"; show(page); paintState(); new ResizeObserver(drawTable).observe(page);
   new MutationObserver(drawTable).observe(talk, { childList: true, subtree: true });
   new MutationObserver(drawTable).observe(state, { childList: true });
   speechSynthesis.speak(new SpeechSynthesisUtterance(" "));   // iPhone allows voice only after a tap
   document.addEventListener("visibilitychange", back); lock();
   if (withMic) try {
-    const m = await openMic(b64 => add([{ type: "input_audio", input_audio: { data: b64, format: "wav" } }]), () => { state.textContent = "Микрофон отключился. Нажмите «Закончить» и начните снова."; });
+    const m = await openMic(b64 => add([{ type: "input_audio", input_audio: { data: b64, format: "wav" } }]), () => { page.classList.remove("clean"); state.textContent = "Микрофон отключился. Нажмите «Закончить» и начните снова."; });
     if (over || finishBtn.disabled) return m.close();
     mic = m; paintState();
-  } catch { state.textContent = "Нет доступа к микрофону. Разрешите его в настройках iPhone или пишите текстом."; }
+  } catch { page.classList.remove("clean"); state.textContent = "Нет доступа к микрофону. Разрешите его в настройках iPhone или пишите текстом."; }
 }
 function settings() {
   const put = o => { cfg = { ...cfg, ...o }; if (!DEV) save("cfg", cfg); };
   const pick = (k, opts, val) => { const n = el("select", { onchange: () => put({ [k]: val ? val(n.value) : n.value }) }, ...opts.map(([value, t]) => el("option", { value }, t))); return n; };
   const native = pick("native", [["ru", "Русский"], ["uk", "Українська"]]); native.value = cfg.native;
-  const voice = pick("speakNative", [["", "Показывать текстом"], ["1", "Показывать и читать вслух"]], Boolean); voice.value = cfg.speakNative ? "1" : "";
+  const look = pick("clean", [["", "Обычный"], ["1", "Только перевод"]], Boolean); look.value = clean() ? "1" : "";
   show(btn("‹ Назад", home, "link"), el("h1", {}, "Настройки"),
-    el("label", {}, "Мой язык", native), el("label", {}, "Перевод с немецкого", voice),
+    el("label", {}, "Мой язык", native), el("label", {}, "Экран разговора", look),
     el("p", { className: "soft" }, "Переводчик подключён" + (cfg.base === GOOGLE.base ? " через Google." : cfg.base === OPENROUTER ? " через OpenRouter." : ".")),
     btn("Подключить заново", setup));
 }
@@ -409,5 +467,6 @@ async function start() {
   }
   home();
 }
+letters(); addEventListener("resize", letters); document.addEventListener("visibilitychange", letters);
 start();
 </script></body></html>
